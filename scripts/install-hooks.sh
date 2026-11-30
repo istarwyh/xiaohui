@@ -12,7 +12,7 @@ mkdir -p "$HOOK_DIR"
 # ---------------------------------------------------------------------------
 # pre-commit: fast checks that run on each commit
 #   1. Frontmatter date autofill for staged markdown (content/)
-#   2. Frontmatter validation for staged markdown (content/)
+#   2. Frontmatter and title validation for staged markdown (content/)
 #   3. TypeScript type-check (only when .ts/.tsx are staged)
 #   4. Prettier --check on staged code files (ts/tsx/scss/json/js/mjs)
 # ---------------------------------------------------------------------------
@@ -30,8 +30,9 @@ cd "$ROOT"
 # 1. Frontmatter date autofill
 node "$ROOT/scripts/fill-staged-frontmatter-dates.js"
 
-# 2. Frontmatter validation
+# 2. Frontmatter and article title validation
 node "$ROOT/scripts/check-frontmatter.js"
+node "$ROOT/scripts/check-article-titles.js"
 
 # Snapshot staged files once
 STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
