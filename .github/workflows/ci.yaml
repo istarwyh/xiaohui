@@ -38,6 +38,11 @@ jobs:
 
       - run: npm ci
 
+      - name: Check changed article titles
+        if: ${{ github.event_name == 'pull_request' && runner.os == 'Linux' }}
+        env:
+          ARTICLE_BASE: ${{ github.event.pull_request.base.sha }}
+        run: npm run check:article-titles -- --base "$ARTICLE_BASE"
       - name: Check design contract
         run: npm run check:design
 
