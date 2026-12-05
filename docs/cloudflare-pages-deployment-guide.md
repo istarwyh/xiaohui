@@ -67,18 +67,27 @@ IPv4，未公开 CNAME。代理后的 DNS 结果不暴露真实源站或项目�
    核对是否已有预期跳转，避免新增冲突规则。如果无法进入配置页面，不猜测绑定或改 DNS。
 2. **变更候选。** 若确认 `www` 已代理且 TLS 可用、没有其他用途，并且缺失或未命中
    跳转，用区域的 Single Redirect 在到达源站前匹配精确主机
-   `http.host eq "www.xiaohui.cool"`，状态码 301，动态目标
+   `http.host eq "www.xiaohui.cool"`，动态目标
    `concat("https://xiaohui.cool", http.request.uri.path)`，开启 **Preserve query string**。
    优先纠正已存在的同目的规则，不建立第二条。不要改主域 DNS、内容、canonical、
    站点地图，也不要指望 Pages 产物的 `_redirects` 修复尚未到达 Pages 的流量。
-3. **预检和回滚。** 获得适用授权后，先核对配置变化仅作用于 `www`，
-   保存先前值；若上线后出现环路、路径/查询丢失或主域受影响，仅禁用新规则或恢复
-   原规则，复测两个主机。若发现未代理或证书未覆盖，先明确这一独立问题，并用单独的变更
-   计划处理；不要默认替换现有记录。
-4. **验收。** 运行下述只读检查。它要求 `www` 首跳为 301 或 308、Location 精确匹配
-   主域原路径和 Query，并单独检查该主域 URL 直接返回 200。首页和现有分享文章都通过后，
-   用保留的生产 canonical 与 Sitemap 对照；Google Search Console 的实时抓取、Validate fix
-   和是否重新收录是独立验收，不能从普通公网状态推断。未获适用授权不提交 Validate fix。
+3. **先用 302 验收。** 获得适用授权后，保存原规则设置及顺序，先以 302 应用同一规则。
+   对首页、带 `?redirect_probe=%E4%B8%AD&repeat=1&repeat=2` 的编码文章路径、以及
+   `/agent-audit` 用普通 GET（不要跟随重定向），确认 `www` 首跳为 302，Location
+   精确指向主域的原路径和查询，再单独确认该主域 URL 直接返回 200。使用无旧跳转缓存
+   的浏览器打开 `www` 下的旧文章链接
+   `/society/judge/为什么事实讨论会变成人格攻击#为什么事实讨论会变成人格攻击`，
+   确认最终 URL 保留 fragment，且确实滚动到唯一的旧锚点；再验证 `www/agent-audit`
+   经由主域短地址最终抵达原文。不要把短地址页面的跳转误算成边缘规则的首跳。
+4. **切换 301 并复验。** 以上通过后，仅把该规则的 302 改为 301，运行下述严格检查：
+   `www` 首跳必须是 301 或 308、Location 精确匹配主域路径和查询，主域直接返回 200。
+   再复验短地址、旧锚点、canonical 与 Sitemap。Google Search Console 的实时抓取、
+   Validate fix 和是否重新收录是独立验收，不能从普通公网状态推断。未获适用授权
+   不提交 Validate fix。
+5. **回滚边界。** 若出现环路、路径或查询丢失，或主域受影响，仅禁用新规则或恢复
+   原规则并复测两个主机。规则回滚不能清除访客浏览器已经缓存的 301 或 308，因此
+   不跳过 302 阶段。如果发现未代理或证书未覆盖，先用单独的变更计划处理，不默认
+   替换现有记录。
 
 ```bash
 node --test scripts/check-www-redirect.test.mjs # 无外部网络；覆盖 522、环路及查询丢失
@@ -86,4 +95,7 @@ node scripts/check-www-redirect.mjs            # 公网只读 GET，失败时返
 ```
 
 参考：[Cloudflare 的 www 跳转示例](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/)、
+[Single Redirect 状态码与缓存](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/settings/#dynamic-url-redirect)、
+[规则执行顺序](https://developers.cloudflare.com/ruleset-engine/reference/phases-list/#request-phases)、
+[HTTP fragment 继承](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.2)、
 [522 的含义](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/)。
