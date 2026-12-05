@@ -53,3 +53,37 @@ npm run build:cf
   SPA 跳转与实际 WebMCP 搜索/阅读/当前文章调用。合并不等于已部署。
 
 WebMCP 继续默认开启，只提供公开只读工具；本运行时升级不扩大数据、权限或发布内容范围。
+
+## `www.xiaohui.cool` 重定向（#113）
+
+2026-12-05 15:34 UTC 复查：公网 GET 到 `www` 首页、带查询参数的现有文章路径都返回
+522，主域对应 URL 返回 200。Google 公共 DNS 给两个主机返回了相同的 Cloudflare
+IPv4，未公开 CNAME。代理后的 DNS 结果不暴露真实源站或项目绑定，不能据此断定
+哪个源站、记录或项目导致超时。
+
+1. **只读确认。** 在 Cloudflare 的 `xiaohui.cool` 区域对照两条 DNS 记录的类型、
+   目标和代理状态、证书对 `www` 的覆盖，以及 Pages 自定义域名、Worker 路由、
+   Single/Bulk Redirect 和旧 Page Rules。记录当前值、规则顺序和规则 ID，
+   核对是否已有预期跳转，避免新增冲突规则。如果无法进入配置页面，不猜测绑定或改 DNS。
+2. **变更候选。** 若确认 `www` 已代理且 TLS 可用、没有其他用途，并且缺失或未命中
+   跳转，用区域的 Single Redirect 在到达源站前匹配精确主机
+   `http.host eq "www.xiaohui.cool"`，状态码 301，动态目标
+   `concat("https://xiaohui.cool", http.request.uri.path)`，开启 **Preserve query string**。
+   优先纠正已存在的同目的规则，不建立第二条。不要改主域 DNS、内容、canonical、
+   站点地图，也不要指望 Pages 产物的 `_redirects` 修复尚未到达 Pages 的流量。
+3. **预检和回滚。** 获得适用授权后，先核对配置变化仅作用于 `www`，
+   保存先前值；若上线后出现环路、路径/查询丢失或主域受影响，仅禁用新规则或恢复
+   原规则，复测两个主机。若发现未代理或证书未覆盖，先明确这一独立问题，并用单独的变更
+   计划处理；不要默认替换现有记录。
+4. **验收。** 运行下述只读检查。它要求 `www` 首跳为 301 或 308、Location 精确匹配
+   主域原路径和 Query，并单独检查该主域 URL 直接返回 200。首页和现有分享文章都通过后，
+   用保留的生产 canonical 与 Sitemap 对照；Google Search Console 的实时抓取、Validate fix
+   和是否重新收录是独立验收，不能从普通公网状态推断。未获适用授权不提交 Validate fix。
+
+```bash
+node --test scripts/check-www-redirect.test.mjs # 无外部网络；覆盖 522、环路及查询丢失
+node scripts/check-www-redirect.mjs            # 公网只读 GET，失败时返回非零
+```
+
+参考：[Cloudflare 的 www 跳转示例](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/)、
+[522 的含义](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/)。
