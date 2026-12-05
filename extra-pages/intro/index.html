@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>免费聊 15 分钟 · 晓灰</title>
+    <link rel="stylesheet" href="/index.css">
+    <link rel="stylesheet" href="/intro/booking.css">
+    <script src="/intro/booking.js" defer></script>
+  </head>
+  <body class="intro-page">
+    <main>
+      <a href="/">← 返回博客</a>
+      <h1>免费聊 15 分钟</h1>
+      <p>如果你有一个具体的 Agent 落地问题、业务自动化想法，或者想聊项目合作，可以约个时间。</p>
+      <p>这里是免费的短交流，不是付费诊断。提交后由我手动确认，并通过你留下的方式联系你。</p>
+      <noscript>需要启用 JavaScript 才能查看时段和提交预约。</noscript>
+      <p id="status" role="status" aria-live="polite">正在加载可预约时段…</p>
+      <form id="booking" method="post">
+        <fieldset id="booking-fields" disabled>
+          <legend>选择时间并留下联系方式</legend>
+          <label for="slot">预约时间（北京时间，UTC+8）</label>
+          <select id="slot" name="slot" required></select>
+          <label for="name">怎么称呼你</label>
+          <input id="name" name="name" maxlength="80" autocomplete="name" required>
+          <label for="contact">联系方式（邮箱、微信或电话，选一种即可）</label>
+          <input id="contact" name="contact" maxlength="160" required>
+          <label for="topic">想聊的问题</label>
+          <input id="topic" name="topic" maxlength="500" required>
+          <p id="privacy">联系信息只用于这次预约和沟通。请不要填写敏感信息；预约时间后约 30 天删除记录。</p>
+          <button type="submit" aria-describedby="privacy">提交预约请求</button>
+        </fieldset>
+      </form>
+    </main>
+  </body>
+</html>
