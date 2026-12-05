@@ -62,6 +62,9 @@ test("reject duplicate share slugs, pages, folders, assets and generated namespa
     "agent-audit/index.md",
     "agent-audit/child.md",
     "agent-audit.html",
+    "Agent-Audit.md",
+    "AGENT-AUDIT/index.md",
+    "Agent-Audit.HTML",
   ]) {
     await assert.rejects(
       validateShareRoutes(ctx([input]), [file("a", "agent-audit")]),
@@ -77,6 +80,8 @@ test("reject aliases including paths below the share entry", async () => {
     "agent-audit",
     "agent-audit/index",
     "agent-audit/child",
+    "Agent-Audit",
+    "AGENT-AUDIT.HTML/child",
     "../agent-audit",
     "foo/../agent-audit",
   ]) {
@@ -92,8 +97,11 @@ test("reject handwritten extra-pages that would overwrite the route", async () =
   try {
     process.chdir(root)
     await mkdir("extra-pages")
-    await writeFile("extra-pages/agent-audit.html", "handwritten")
-    await assert.rejects(validateShareRoutes(ctx(), [file("a", "agent-audit")]), /Conflicting/)
+    for (const entry of ["agent-audit.html", "Agent-Audit.HTML"]) {
+      await writeFile(`extra-pages/${entry}`, "handwritten")
+      await assert.rejects(validateShareRoutes(ctx(), [file("a", "agent-audit")]), /Conflicting/)
+      await rm(`extra-pages/${entry}`)
+    }
   } finally {
     process.chdir(old)
     await rm(root, { recursive: true, force: true })
