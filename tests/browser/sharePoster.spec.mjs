@@ -965,6 +965,110 @@ const builtArticles =
         },
       ]
 
+const PANEL_SCREENSHOT_TIMEOUT = 30_000
+
+function observeFontRequests(page) {
+  const requests = new Map()
+  page.on("request", (request) => {
+    const type = request.resourceType()
+    if (!["font", "stylesheet"].includes(type)) return
+    const url = new URL(request.url())
+    // URLs can have signed query parameters. Keep the origin/path needed to identify a face.
+    const label = ["http:", "https:"].includes(url.protocol)
+      ? url.origin + url.pathname
+      : url.protocol
+    requests.set(request, { type, url: label, started: Date.now() })
+  })
+  page.on("response", (response) => {
+    const entry = requests.get(response.request())
+    if (entry) entry.status = response.status()
+  })
+  page.on("requestfinished", (request) => {
+    const entry = requests.get(request)
+    if (entry) entry.elapsedMs = Date.now() - entry.started
+  })
+  page.on("requestfailed", (request) => {
+    const entry = requests.get(request)
+    if (!entry) return
+    entry.elapsedMs = Date.now() - entry.started
+    entry.failure = request.failure()?.errorText
+  })
+  return () =>
+    Array.from(requests.values(), ({ started, ...entry }) => ({
+      ...entry,
+      elapsedMs: entry.elapsedMs ?? Date.now() - started,
+      pending: entry.elapsedMs === undefined,
+    }))
+}
+
+async function captureBuiltPanel(panel, fontRequests, basename) {
+  const started = Date.now()
+  const snapshot = async () => {
+    const fonts = await panel
+      .evaluate(
+        (element) => {
+          const panelFonts = new Set()
+          for (const node of [element, ...element.querySelectorAll("*")]) {
+            if (
+              node !== element &&
+              !Array.from(node.childNodes).some(
+                (child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim(),
+              )
+            ) {
+              continue
+            }
+            const style = getComputedStyle(node)
+            panelFonts.add(`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)
+          }
+          return {
+            status: document.fonts.status,
+            panelFonts: Array.from(panelFonts),
+            faces: Array.from(document.fonts, ({ family, status, style, weight }) => ({
+              family,
+              status,
+              style,
+              weight,
+            })),
+            stages: window.shareFontStages,
+          }
+        },
+        undefined,
+        { timeout: 2_000 },
+      )
+      .catch((error) => ({ diagnosticError: String(error) }))
+    return { fonts, requests: fontRequests() }
+  }
+
+  const before = await snapshot()
+  let error
+  try {
+    await panel.screenshot({
+      path: path.join(artifacts, `${basename}.png`),
+      animations: "disabled",
+      timeout: PANEL_SCREENSHOT_TIMEOUT,
+    })
+  } catch (failure) {
+    error = failure
+    throw failure
+  } finally {
+    const elapsedMs = Date.now() - started
+    try {
+      const after = await snapshot()
+      await writeFile(
+        path.join(artifacts, `${basename}-fonts.json`),
+        JSON.stringify(
+          { elapsedMs, screenshotError: error?.message ?? null, before, after },
+          null,
+          2,
+        ),
+      )
+    } catch (diagnosticError) {
+      if (!error) throw diagnosticError
+      console.warn("Could not collect panel font diagnostics:", diagnosticError)
+    }
+  }
+}
+
 async function loadBuilt(page, article) {
   expect(
     process.env.SHARE_QA_SITE_DIRECTORY,
@@ -972,6 +1076,7 @@ async function loadBuilt(page, article) {
   ).toBeTruthy()
   await page.addInitScript(instrumentation)
   const remoteRequests = []
+  const fontRequests = observeFontRequests(page)
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url())
     if (url.origin !== new URL(base).origin) remoteRequests.push(url.href)
@@ -986,6 +1091,7 @@ async function loadBuilt(page, article) {
   await expect(page.locator(".article-title")).toContainText(article.title)
   return {
     remoteRequests,
+    fontRequests,
     canonicalUrl: new URL(await page.locator('link[rel="canonical"]').getAttribute("href")).href,
   }
 }
@@ -994,8 +1100,10 @@ for (const article of builtArticles) {
   test(`built Quartz article ${article.key} exports its actual opening and canonical QR`, async ({
     page,
   }) => {
-    test.setTimeout(120_000)
-    const { remoteRequests, canonicalUrl } = await loadBuilt(page, article)
+    // Keep a separate, finite budget for both evidence captures after export.
+    // Playwright's own in-browser font readiness gate is still enabled.
+    test.setTimeout(150_000)
+    const { remoteRequests, fontRequests, canonicalUrl } = await loadBuilt(page, article)
     await openLong(page)
     const prepared = await page.evaluate(
       () => window.qa.exports.findLast((entry) => entry.width === 720)?.dom,
@@ -1020,11 +1128,7 @@ for (const article of builtArticles) {
     await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBe(0)
     // Capture the visible product surface. WebKit's full-page capture stalled
     // after this article's export had passed; the panel is the intended evidence.
-    await panel.screenshot({
-      path: path.join(artifacts, `built-${article.key}-390-panel.png`),
-      animations: "disabled",
-      timeout: 15_000,
-    })
+    await captureBuiltPanel(panel, fontRequests, `built-${article.key}-390-panel`)
     expect(
       await panel.evaluate((element) => element.scrollHeight - element.clientHeight),
     ).toBeGreaterThan(0)
@@ -1033,11 +1137,7 @@ for (const article of builtArticles) {
     await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
     await page.getByRole("link", { name: "保存分享图" }).scrollIntoViewIfNeeded()
     await expect(page.getByRole("link", { name: "保存分享图" })).toBeInViewport()
-    await panel.screenshot({
-      path: path.join(artifacts, `built-${article.key}-390-panel-scrolled.png`),
-      animations: "disabled",
-      timeout: 15_000,
-    })
+    await captureBuiltPanel(panel, fontRequests, `built-${article.key}-390-panel-scrolled`)
     await page.keyboard.press("Escape")
     await expect(page.locator(".share-page-sheet")).toBeHidden()
     await expect(page.locator(".share-page-button")).toBeFocused()
