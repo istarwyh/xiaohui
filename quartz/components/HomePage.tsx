@@ -35,9 +35,9 @@ export default (() => {
       console.warn("[HomePage:" + fileData.slug + "] " + diagnostic.message)
     const labels = content.labels
     const hero = content.hero
-    const productShot = resolveRelative(
+    const aiSpeedsScreenshot = resolveRelative(
       fileData.slug!,
-      "static/home-ai-speeds-products-82e18ee7.jpg" as FullSlug,
+      "static/home-ai-speeds-homepage-897982fd.webp" as FullSlug,
     )
     // Inline CSS URLs are not rewritten by SPA normalizeRelativeURLs. Keep this
     // same-origin asset independent of the article URL active during the morph.
@@ -148,20 +148,20 @@ export default (() => {
                   <span aria-hidden="true">↗</span>
                 </div>
                 <img
-                  src={productShot}
-                  width="1165"
-                  height="746"
+                  src={aiSpeedsScreenshot}
+                  width="2711"
+                  height="1547"
                   loading="lazy"
                   decoding="async"
                   alt={
                     en
-                      ? "Actual AI API Gateway section on the AI Speeds website"
-                      : "AI Speeds 官网的 AI API 网关产品区实际截图"
+                      ? "AI Speeds homepage with an overview of its products, tools, and public work"
+                      : "AI Speeds 官网首页截图，展示产品、工具与公开实践"
                   }
                 />
               </div>
               <figcaption>
-                {en ? "AI Speeds website · AI API Gateway" : "AI Speeds 官网 · AI API 网关产品区"}
+                {en ? "AI Speeds website · Homepage" : "AI Speeds 官网 · 首页"}
               </figcaption>
             </figure>
           </article>

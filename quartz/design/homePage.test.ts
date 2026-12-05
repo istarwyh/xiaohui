@@ -329,7 +329,11 @@ for (const locale of ["zh-CN", "en"] as const) {
     assert.match(lead, /AI API/)
     assert.match(lead, /cc4pm/)
     assert.match(lead, /href="https:\/\/aispeeds\.me\/?"/)
-    assert.match(lead, /<img\b[^>]*alt="[^"\s][^"]*"/)
+    assert.match(
+      lead,
+      /<img\b[^>]*src="[^"]*\/static\/home-ai-speeds-homepage-897982fd\.webp"[^>]*width="2711"[^>]*height="1547"[^>]*alt="[^"\s][^"]*"/,
+    )
+    assert.match(lead, locale === "en" ? /AI Speeds website · Homepage/ : /AI Speeds 官网 · 首页/)
     const insurance = featured.match(
       /<article\b[^>]*id="home-project-insurance"[^>]*>[\s\S]*?<\/article>/,
     )?.[0]
