@@ -21,7 +21,7 @@
     "profile": "0x -D prof ./quartz/bootstrap-cli.mjs build --concurrency=1",
     "update-homepage": "node ./scripts/update-homepage.js",
     "sync": "npm run update-homepage && npx quartz sync",
-    "build": "git fetch --unshallow || git fetch --all --tags --force --prune || true && npx quartz build && cp -r extra-pages/* public/",
+    "build": "git fetch --unshallow || git fetch --all --tags --force --prune || true && npx quartz build && node scripts/copy-extra-pages.js",
     "build:cf": "npm run build",
     "backfill:dates": "node ./scripts/backfill-frontmatter-dates.js",
     "check:frontmatter": "node ./scripts/check-frontmatter.js --all",
@@ -29,7 +29,7 @@
     "postinstall": "node ./scripts/check-git-deps.js && (bash ./scripts/install-hooks.sh || true)",
     "check:design": "node --import tsx --test ./quartz/design/tokens.test.ts ./quartz/design/brandAssets.test.ts ./quartz/design/brandPage.test.ts",
     "test:agent": "node --import tsx --test quartz/agent/tests/build.test.ts quartz/agent/tests/runtime.test.ts quartz/agent/tests/services.test.ts quartz/agent/tests/sections.test.ts quartz/search/tests/runtime.test.ts",
-    "test:booking": "node --test services/intro-booking/worker.test.mjs"
+    "test:booking": "node --test services/intro-booking/worker.test.mjs scripts/copy-extra-pages.test.js"
   },
   "engines": {
     "npm": ">=9.3.1",

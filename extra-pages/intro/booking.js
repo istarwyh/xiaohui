@@ -33,6 +33,7 @@
     }
   }
 
+  let lastSubmission
   form.addEventListener("submit", async (event) => {
     event.preventDefault()
     if (fields.disabled) return
@@ -40,15 +41,24 @@
     fields.disabled = true
     status.textContent = "正在提交…"
     try {
+      const payload = {
+        startsAt: data.get("slot"),
+        name: data.get("name"),
+        contact: data.get("contact"),
+        topic: data.get("topic"),
+      }
+      const fieldsJson = JSON.stringify(payload)
+      if (lastSubmission?.fieldsJson !== fieldsJson) {
+        lastSubmission = { fieldsJson, requestId: crypto.randomUUID() }
+      }
       const response = await fetch("/api/intro/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          startsAt: data.get("slot"), name: data.get("name"), contact: data.get("contact"), topic: data.get("topic"),
-        }),
+        body: JSON.stringify({ ...payload, requestId: lastSubmission.requestId }),
         signal: AbortSignal.timeout(15_000),
       })
       if (response.status === 409) {
+        lastSubmission = undefined
         status.textContent = "这个时段已不可用。 " + (await loadSlots())
         return
       }
@@ -57,15 +67,16 @@
         status.textContent = "请检查姓名、联系方式和问题后再提交。"
         return
       }
-      if (response.status !== 201) throw new Error()
+      if (response.status !== 201 && response.status !== 200) throw new Error()
       const receipt = await response.json()
       if (receipt.status !== "pending") throw new Error()
+      lastSubmission = undefined
       form.reset()
       form.hidden = true
       status.textContent = `已收到预约：${time.format(new Date(receipt.startsAt))}（北京时间，UTC+8）。状态：待确认，请留意你填写的联系方式。`
     } catch {
       fields.disabled = false
-      status.textContent = "未能确认是否提交成功。若时段已不再可选，请勿另约，等待联系。"
+      status.textContent = "还没收到回执。请不要刷新或改动填写内容，直接再点一次提交；如果已经预约，不会重复占用。"
     }
   })
 

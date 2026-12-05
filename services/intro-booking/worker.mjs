@@ -94,27 +94,52 @@ export async function handleBooking(request, env, now = Date.now()) {
       if (request.headers.get("origin") !== url.origin) return error("invalid_origin", 403)
       const body = await requestBody(request)
       const startsAt = slotTime(body?.startsAt)
+      const requestId = body?.requestId
       const name = field(body?.name, 80)
       const contact = field(body?.contact, 160)
       const topic = field(body?.topic, 500)
-      if (startsAt === null || !name || !contact || !topic) return error("invalid_booking", 400)
-      const id = crypto.randomUUID()
-      const { meta } = await sql(
-        `INSERT INTO intro_bookings (starts_at, id, name, contact, topic, created_at)
-         SELECT starts_at, ?, ?, ?, ?, ? FROM intro_slots
-         WHERE starts_at = ? AND starts_at > ? AND starts_at <= ?
-         ON CONFLICT (starts_at) DO NOTHING`,
-        id,
-        name,
-        contact,
-        topic,
-        now,
-        startsAt,
-        now,
-        windowEnd,
-      ).run()
-      if (meta.changes !== 1) return error("slot_unavailable", 409)
-      return json({ id, startsAt: iso(startsAt), timezone, status: "pending" }, 201)
+      if (
+        startsAt === null ||
+        typeof requestId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId) ||
+        !name ||
+        !contact ||
+        !topic
+      )
+        return error("invalid_booking", 400)
+      // The browser generates a private, high-entropy UUID for a single submission.
+      // A retry can recover only the original minimal receipt with the exact same details.
+      const [insert, lookup] = await env.BOOKING_DB.batch([
+        sql(
+          `INSERT INTO intro_bookings (starts_at, id, name, contact, topic, created_at)
+           SELECT starts_at, ?, ?, ?, ?, ? FROM intro_slots
+           WHERE starts_at = ? AND starts_at > ? AND starts_at <= ?
+           ON CONFLICT DO NOTHING`,
+          requestId,
+          name,
+          contact,
+          topic,
+          now,
+          startsAt,
+          now,
+          windowEnd,
+        ),
+        sql(
+          `SELECT id, starts_at FROM intro_bookings
+           WHERE id = ? AND starts_at = ? AND name = ? AND contact = ? AND topic = ?`,
+          requestId,
+          startsAt,
+          name,
+          contact,
+          topic,
+        ),
+      ])
+      const row = lookup.results[0]
+      if (!row) return error("slot_unavailable", 409)
+      return json(
+        { id: row.id, startsAt: iso(row.starts_at), timezone, status: "pending" },
+        insert.meta.changes === 1 ? 201 : 200,
+      )
     }
 
     if (!url.pathname.startsWith(`${prefix}/owner/`)) return error("not_found", 404)

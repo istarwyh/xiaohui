@@ -10,6 +10,7 @@ const token = "synthetic-owner-token-for-tests-only"
 const origin = "https://xiaohui.example"
 const input = {
   startsAt: at,
+  requestId: crypto.randomUUID(),
   name: "访客",
   contact: "test@example.invalid",
   topic: "Agent 运行验收",
@@ -23,11 +24,26 @@ function harness(t) {
   const env = {
     BOOKING_OWNER_TOKEN: token,
     BOOKING_DB: {
+      async batch(statements) {
+        db.exec("BEGIN")
+        try {
+          const result = statements.map((statement) => statement.execute())
+          db.exec("COMMIT")
+          return result
+        } catch (error) {
+          db.exec("ROLLBACK")
+          throw error
+        }
+      },
       prepare(source) {
         return {
           bind(...values) {
             const statement = db.prepare(source)
             return {
+              execute: () =>
+                source.startsWith("SELECT")
+                  ? { results: statement.all(...values) }
+                  : { meta: statement.run(...values) },
               all: async () => ({ results: statement.all(...values) }),
               run: async () => ({ meta: statement.run(...values) }),
             }
@@ -72,7 +88,9 @@ test("a visitor sees only published Shanghai slots, reserves and receives a priv
   assert.equal((await get("/owner/bookings")).status, 401)
   assert.equal((await get("/owner/bookings", { secret: "wrong" })).status, 401)
   const owner = await (await get("/owner/bookings", { secret: token })).json()
-  assert.deepEqual(owner.bookings[0], { ...input, id: receipt.id, status: "pending" })
+  const { requestId, ...details } = input
+  assert.equal(receipt.id, requestId)
+  assert.deepEqual(owner.bookings[0], { ...details, id: receipt.id, status: "pending" })
   for (let i = 0; i < 2; i++) {
     const confirmed = await post("/owner/confirm", { id: receipt.id }, { secret: token })
     assert.equal(confirmed.status, 200)
@@ -90,8 +108,8 @@ test("competing requests hold one SQLite slot; a second reservation cannot overw
   await post("/owner/slots", { startsAt: at }, { secret: token })
   const result = await Promise.all([
     post("/bookings", input),
-    post("/bookings", { ...input, name: "第二位访客" }),
-    post("/bookings", { ...input, name: "第三位访客" }),
+    post("/bookings", { ...input, requestId: crypto.randomUUID(), name: "第二位访客" }),
+    post("/bookings", { ...input, requestId: crypto.randomUUID(), name: "第三位访客" }),
   ])
   assert.deepEqual(result.map((response) => response.status).sort(), [201, 409, 409])
   assert.equal(db.prepare("SELECT COUNT(*) AS total FROM intro_bookings").get().total, 1)
@@ -119,6 +137,29 @@ test("rejects forged origins, private endpoints, unknown, expired and malformed 
   db.prepare("INSERT INTO intro_slots VALUES(?)").run(Date.parse(past))
   assert.equal((await post("/bookings", { ...input, startsAt: past })).status, 409)
   assert.deepEqual((await (await get("/slots")).json()).slots, [])
+})
+
+test("a lost response can be retried without revealing a receipt to a competing submission", async (t) => {
+  const { db, post } = harness(t)
+  await post("/owner/slots", { startsAt: at }, { secret: token })
+  const first = await post("/bookings", input)
+  assert.equal(first.status, 201)
+  const retry = await post("/bookings", input)
+  assert.equal(retry.status, 200)
+  assert.deepEqual(await first.json(), await retry.json())
+  for (const body of [
+    { ...input, requestId: crypto.randomUUID() },
+    { ...input, contact: "other@example.invalid" },
+  ]) {
+    const conflict = await post("/bookings", body)
+    assert.equal(conflict.status, 409)
+    assert.deepEqual(await conflict.json(), { error: "slot_unavailable" })
+  }
+  const another = "2026-12-06T02:00:00.000Z"
+  await post("/owner/slots", { startsAt: another }, { secret: token })
+  assert.equal((await post("/bookings", { ...input, startsAt: another })).status, 409)
+  assert.equal((await post("/bookings", { ...input, requestId: "guess-me" })).status, 400)
+  assert.equal(db.prepare("SELECT COUNT(*) AS total FROM intro_bookings").get().total, 1)
 })
 
 test("API unavailable without D1 is not a successful reservation", async () => {
