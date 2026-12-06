@@ -354,6 +354,12 @@ export default (() => {
             <p class="home-about-intro">{labels.aboutIntro}</p>
           </div>
           <nav aria-label={en ? "About Xiaohui" : "了解晓灰"}>
+            {process.env.QUARTZ_ENABLE_INTRO_BOOKING === "1" && (
+              <a href="/intro/" class="internal" data-router-ignore="">
+                {en ? "Book a free 15-minute chat (中文)" : "免费聊 15 分钟"}
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
             {aboutLinks.map((item) => (
               <a href={item.href} class={item.kind === "page" ? "internal" : "external"}>
                 {item.label}

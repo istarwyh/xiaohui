@@ -16,19 +16,20 @@
     "docs": "npx quartz build --serve -d docs",
     "check": "tsc --noEmit && npx prettier . --check",
     "format": "npx prettier . --write",
-    "test": "node --import tsx --test ./quartz/util/path.test.ts ./quartz/util/share.test.ts ./quartz/depgraph.test.ts ./quartz/util/feedImage.test.ts ./quartz/util/og.test.ts ./quartz/components/scripts/spa.test.ts ./quartz/util/homePageModel.test.ts ./quartz/util/translations.test.ts ./quartz/components/scripts/feedList.test.ts ./quartz/components/scripts/search.helpers.test.ts ./quartz/components/scripts/search.test.ts ./quartz/components/scripts/copyPage.test.ts ./quartz/components/scripts/shareMetadata.test.ts ./quartz/components/pages/Content.test.ts ./quartz/components/scripts/sharePoster.test.ts ./quartz/design/homePage.test.ts && node --test ./scripts/runtime-contract.test.js ./scripts/update-homepage.test.js ./scripts/lib/frontmatter.test.js ./scripts/lib/article-title.test.js && npm run check:design && npm run test:agent",
+    "test": "node --import tsx --test ./quartz/util/path.test.ts ./quartz/util/share.test.ts ./quartz/depgraph.test.ts ./quartz/util/feedImage.test.ts ./quartz/util/og.test.ts ./quartz/components/scripts/spa.test.ts ./quartz/util/homePageModel.test.ts ./quartz/util/translations.test.ts ./quartz/components/scripts/feedList.test.ts ./quartz/components/scripts/search.helpers.test.ts ./quartz/components/scripts/search.test.ts ./quartz/components/scripts/copyPage.test.ts ./quartz/components/scripts/shareMetadata.test.ts ./quartz/components/pages/Content.test.ts ./quartz/components/scripts/sharePoster.test.ts ./quartz/design/homePage.test.ts && node --test ./scripts/runtime-contract.test.js ./scripts/update-homepage.test.js ./scripts/lib/frontmatter.test.js ./scripts/lib/article-title.test.js && npm run check:design && npm run test:agent && npm run test:booking",
     "test:share-browser": "playwright test tests/browser/sharePoster.spec.mjs --workers=1",
     "profile": "0x -D prof ./quartz/bootstrap-cli.mjs build --concurrency=1",
     "update-homepage": "node ./scripts/update-homepage.js",
     "sync": "npm run update-homepage && npx quartz sync",
-    "build": "git fetch --unshallow || git fetch --all --tags --force --prune || true && npx quartz build && cp -r extra-pages/* public/",
+    "build": "git fetch --unshallow || git fetch --all --tags --force --prune || true && npx quartz build && node scripts/copy-extra-pages.js",
     "build:cf": "npm run build",
     "backfill:dates": "node ./scripts/backfill-frontmatter-dates.js",
     "check:frontmatter": "node ./scripts/check-frontmatter.js --all",
     "check:article-titles": "node ./scripts/check-article-titles.js",
     "postinstall": "node ./scripts/check-git-deps.js && (bash ./scripts/install-hooks.sh || true)",
     "check:design": "node --import tsx --test ./quartz/design/tokens.test.ts ./quartz/design/brandAssets.test.ts ./quartz/design/brandPage.test.ts",
-    "test:agent": "node --import tsx --test quartz/agent/tests/build.test.ts quartz/agent/tests/runtime.test.ts quartz/agent/tests/services.test.ts quartz/agent/tests/sections.test.ts quartz/search/tests/runtime.test.ts"
+    "test:agent": "node --import tsx --test quartz/agent/tests/build.test.ts quartz/agent/tests/runtime.test.ts quartz/agent/tests/services.test.ts quartz/agent/tests/sections.test.ts quartz/search/tests/runtime.test.ts",
+    "test:booking": "node --test services/intro-booking/worker.test.mjs scripts/copy-extra-pages.test.js"
   },
   "engines": {
     "npm": ">=9.3.1",
