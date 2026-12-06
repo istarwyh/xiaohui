@@ -8,16 +8,28 @@ import { parseShareSlug } from "./share"
 // Root entries emitted without a Markdown input. Reserve their namespaces too.
 const generatedRoots = ["index", "404", "tags", "static", "brand", "agent"]
 
+// The generated alias is `<shareSlug>.html`, but it also owns the clean URL
+// and root namespace. Fold case so a build accepted on Linux remains safe on
+// the default case-insensitive macOS/Windows filesystems.
+function shareNamespace(route: string): string {
+  return path.posix
+    .normalize(route)
+    .replace(/^\/+/, "")
+    .split("/")[0]
+    .replace(/\.html$/i, "")
+    .toLowerCase()
+}
+
 export async function validateShareRoutes(ctx: BuildCtx, content: ProcessedContent[]) {
   const occupied = new Set(generatedRoots)
   for (const file of ctx.allFiles) {
     const relative = path.isAbsolute(file) ? path.relative(ctx.argv.directory, file) : file
     const slug = slugifyFilePath(relative.replaceAll("\\", "/") as FilePath)
-    occupied.add(simplifySlug(slug).split("/")[0])
+    occupied.add(shareNamespace(simplifySlug(slug)))
   }
   // npm run build copies these after Quartz, so checking only Markdown is insufficient.
   try {
-    for (const entry of await readdir("extra-pages")) occupied.add(entry.replace(/\.html$/, ""))
+    for (const entry of await readdir("extra-pages")) occupied.add(shareNamespace(entry))
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
   }
@@ -41,11 +53,7 @@ export async function validateShareRoutes(ctx: BuildCtx, content: ProcessedConte
       if (path.posix.normalize(target).startsWith("../")) {
         throw new Error(`Unsafe alias '${alias}' escapes output directory`)
       }
-      const root = path.posix
-        .normalize(target)
-        .replace(/^\/+/, "")
-        .replace(/\.html$/, "")
-        .split("/")[0]
+      const root = shareNamespace(target)
       const owner = owners.get(root)
       if (owner && !(owner === file.data.slug && target === file.data.frontmatter?.shareSlug)) {
         throw new Error(
