@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { DatabaseSync } from "node:sqlite"
 import { test } from "node:test"
-import { handleBooking } from "./worker.mjs"
+import worker, { handleBooking } from "./worker.mjs"
 
 const now = Date.parse("2026-12-05T10:23:12.000Z")
 const at = "2026-12-06T01:00:00.000Z"
@@ -67,7 +67,7 @@ function harness(t) {
   }
   const post = (path, body, options) => request("POST", path, body, options)
   const get = (path, options) => request("GET", path, undefined, options)
-  return { db, post, get }
+  return { db, env, post, get }
 }
 
 test("a visitor sees only published Shanghai slots, reserves and receives a private receipt", async (t) => {
@@ -167,4 +167,30 @@ test("API unavailable without D1 is not a successful reservation", async () => {
   const response = await handleBooking(request, {})
   assert.equal(response.status, 503)
   assert.deepEqual(await response.json(), { error: "booking_unavailable" })
+})
+
+test("scheduled cleanup removes only bookings and slots older than the booked-time cutoff", async (t) => {
+  const { db, env } = harness(t)
+  const quarter = 15 * 60_000
+  const fixedNow = Date.parse("2026-12-06T03:00:00.000Z")
+  const cutoff = fixedNow - 30 * 86_400_000
+  t.mock.method(Date, "now", () => fixedNow)
+  const slots = db.prepare("INSERT INTO intro_slots (starts_at) VALUES (?)")
+  const bookings = db.prepare(
+    "INSERT INTO intro_bookings (starts_at, id, name, contact, topic, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  )
+  for (const timing of [cutoff - quarter, cutoff, cutoff + quarter]) {
+    slots.run(timing)
+    bookings.run(timing, String(timing), "Test visitor", "test@example.invalid", "test", timing - quarter)
+  }
+
+  await worker.scheduled({}, env)
+
+  const remaining = [cutoff, cutoff + quarter]
+  for (const table of ["intro_bookings", "intro_slots"]) {
+    assert.deepEqual(
+      db.prepare(`SELECT starts_at FROM ${table} ORDER BY starts_at`).all().map((row) => row.starts_at),
+      remaining,
+    )
+  }
 })
