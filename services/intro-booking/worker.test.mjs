@@ -181,7 +181,14 @@ test("scheduled cleanup removes only bookings and slots older than the booked-ti
   )
   for (const timing of [cutoff - quarter, cutoff, cutoff + quarter]) {
     slots.run(timing)
-    bookings.run(timing, String(timing), "Test visitor", "test@example.invalid", "test", timing - quarter)
+    bookings.run(
+      timing,
+      String(timing),
+      "Test visitor",
+      "test@example.invalid",
+      "test",
+      timing - quarter,
+    )
   }
 
   await worker.scheduled({}, env)
@@ -189,7 +196,10 @@ test("scheduled cleanup removes only bookings and slots older than the booked-ti
   const remaining = [cutoff, cutoff + quarter]
   for (const table of ["intro_bookings", "intro_slots"]) {
     assert.deepEqual(
-      db.prepare(`SELECT starts_at FROM ${table} ORDER BY starts_at`).all().map((row) => row.starts_at),
+      db
+        .prepare(`SELECT starts_at FROM ${table} ORDER BY starts_at`)
+        .all()
+        .map((row) => row.starts_at),
       remaining,
     )
   }
