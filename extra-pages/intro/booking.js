@@ -21,8 +21,12 @@
   let challengeToken
   let loading
   let submitting = false
+  let retryAt
+  const fallbackRetryMs = 10_000 // Planned Free WAF mitigation window; confirm at rollout.
 
   function verificationState(message, canRetry = false, token = undefined) {
+    // Ignore late callbacks from the previous challenge until the visitor starts a new one.
+    if (retryAt !== undefined) return
     challengeToken = token
     submit.disabled = !token || submitting
     verification.textContent = message
@@ -57,6 +61,8 @@
   }
 
   async function startVerification() {
+    if (retryAt !== undefined && Date.now() < retryAt) return
+    retryAt = undefined
     verificationState("正在加载人机验证…")
     try {
       const turnstile = await loadTurnstile()
@@ -83,6 +89,34 @@
     } catch {
       verificationState("无法加载人机验证，请重试。", true)
     }
+  }
+
+  function waitToRetry(header) {
+    const now = Date.now()
+    const value = header?.trim() ?? ""
+    const delay = /^[0-9]+$/.test(value)
+      ? Number(value) * 1000
+      : /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value)
+        ? Math.max(0, Date.parse(value) - now)
+        : NaN
+    verificationState("")
+    const unlockAt = now + (Number.isSafeInteger(delay) && delay <= Number.MAX_SAFE_INTEGER - now
+      ? delay
+      : fallbackRetryMs)
+    retryAt = unlockAt
+    status.textContent = "提交太频繁，请稍等。填写内容已保留，请不要刷新或改动。"
+
+    const unlock = () => {
+      if (retryAt !== unlockAt) return
+      const remaining = unlockAt - Date.now()
+      if (remaining > 0) {
+        setTimeout(unlock, Math.min(remaining, 2_147_483_647))
+        return
+      }
+      status.textContent = "可以重新验证后再提交。同一预约不会重复占用时段。"
+      verifyAgain.hidden = false
+    }
+    unlock()
   }
 
   verifyAgain.addEventListener("click", startVerification)
@@ -140,6 +174,12 @@
         }),
         signal: AbortSignal.timeout(15_000),
       })
+      if (response.status === 429) {
+        restartVerification = false
+        fields.disabled = false
+        waitToRetry(response.headers.get("Retry-After"))
+        return
+      }
       if (response.status === 409) {
         restartVerification = false
         lastSubmission = undefined

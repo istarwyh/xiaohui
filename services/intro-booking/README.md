@@ -39,7 +39,7 @@ curl -fsS -H "Authorization: Bearer $BOOKING_OWNER_TOKEN" \
 
 - 使用 [Turnstile 全局挂件](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/) 和独立预览主机。只允许挂件访问对应主机；使用独立 D1 和合成联系人。公开 site key 可通过时段接口返回；secret key 只作为 Worker 密钥配置，不能提交到 Git。后端只向 Siteverify 发送 secret 和挑战 token，校验成功、主机和操作名 `intro_booking` 后才写 D1，不发送联系信息。网络或供应商报错不会放行，也不会记录挑战 token。
 - 从实际境内浏览器路径跑一次真实全局挂件，记录脚本和 iframe 可达、挑战完成以及 Worker 回执。加验验证码过期、网络中断后同一预约请求保留 UUID、生成新挑战 token、D1 最终只有一条记录；保留窄屏、键盘与重试验证。只在可用的境外路径或模拟运输层测试，不视为境内验收通过。不要把 [Cloudflare 中国版](https://developers.cloudflare.com/turnstile/get-started/turnstile-in-china/) 域名当作全局版故障回退：中国版是独立 Enterprise 权益，验证请求要求中国大陆源 IP。
-- 在有空余规则时，使用 zone 的 [Free WAF 路径级速率限制](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)，计数按 IP，仅匹配 `/api/intro/bookings`，上线前核对同 zone 其他主机是否使用该路径，并验证预约详情、首页及管理端不被影响。无空余时先验证替代限流，不占用现有规则，不自动升级套餐。
+- 在有空余规则时，使用 zone 的 [Free WAF 路径级速率限制](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)，计数按 IP，仅匹配 `/api/intro/bookings`，上线前核对同 zone 其他主机是否使用该路径，并验证预约详情、首页及管理端不被影响。无空余时先验证替代限流，不占用现有规则，不自动升级套餐。 模拟已写入但客户端没收到回执、下次 POST 收到 429（包括非 JSON 拦截页）：页面保留字段和同一 UUID，等待 `Retry-After` 后才允许手动重验。不带该头时默认等待 10 秒，与计划中的 Free WAF 缓解窗口一致；若上线规则改变，复核此回退。最后仍须在隔离环境确认返回原回执且 D1 只有一条。
 
 ## 上线门槛与回退
 
