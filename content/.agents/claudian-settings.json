@@ -44,7 +44,7 @@
   "systemPrompt": "你永远不会进行无意义地附和，并且有问题你就会问。",
   "allowedExportPaths": ["~/Desktop", "~/Downloads"],
   "persistentExternalContextPaths": [],
-  "environmentVariables": "ANTHROPIC_BASE_URL=https://a-ocnfniawgw.cn-shanghai.fcapp.run\n\nANTHROPIC_AUTH_TOKEN=sk-i7c73XzO0nWcTSwuTWdUdwlxbeJP8yB1RUHo9y5BETxEHexd\n\nANTHROPIC_MODEL=opus[1m]",
+  "environmentVariables": "ANTHROPIC_BASE_URL=https://a-ocnfniawgw.cn-shanghai.fcapp.run\n\n\nANTHROPIC_MODEL=opus[1m]",
   "envSnippets": [],
   "keyboardNavigation": {
     "scrollUpKey": "w",

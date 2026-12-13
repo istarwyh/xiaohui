@@ -23,6 +23,8 @@ const config: QuartzConfig = {
       "private",
       "templates",
       ".obsidian",
+      ".agents",
+      ".claude",
       "*.canvas",
       "claude-code-*.html",
       "CLAUDE.md",

@@ -1,12 +1,12 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file governs repository-wide work. More specific `CLAUDE.md` files supplement it and take precedence within their directories; in particular, use `content/CLAUDE.md` for writing, metadata, review, and version-control rules under `content/`.
+This file governs repository-wide work. More specific `AGENTS.md` files supplement it and take precedence within their directories; in particular, use `content/AGENTS.md` for writing, metadata, review, and version-control rules under `content/`.
 
 ## Project overview
 
 This is a customized Quartz v4 static-site generator for the `xiaohui.cool` digital garden/blog. The repository combines the Quartz TypeScript/Preact build system with a human-authored Obsidian-style Markdown vault in `content/`.
 
-- `content/` is the canonical writing vault. Follow `content/CLAUDE.md` before editing notes or essays there.
+- `content/` is the canonical writing vault. Follow `content/AGENTS.md` before editing notes or essays there.
 - `quartz/` contains the Quartz CLI, build pipeline, plugins, components, styles, and browser-side scripts.
 - `quartz.config.ts` defines site metadata, locale, theme, ignored content patterns, and active plugin lists.
 - `quartz.layout.ts` wires page layouts and sidebar/header/footer components for content and list pages.
@@ -14,6 +14,14 @@ This is a customized Quartz v4 static-site generator for the `xiaohui.cool` digi
 - `public/` is generated output. Do not edit it directly; change source content/components/scripts instead.
 - `extra-pages/` contains handcrafted pages copied into `public/` by the production build.
 - `docs/` is the bundled Quartz documentation and can be served as an alternate content directory.
+
+## Agent configuration and writing skills
+
+`AGENTS.md` is the unified instruction entrypoint; `content/AGENTS.md` adds vault-specific rules. Canonical vault agent configuration lives in `content/.agents/`; `content/.claude` is a compatibility symlink to `.agents`, not a second copy. Repository-level skills are discovered under `.agents/skills/`; the `absorb` alias points to `content/.agents/skills/absorb`.
+
+For Chinese article tone review, read `.agents/skills/lieflat-less-ai-tone/SKILL.md` and follow its detection, semantic review, pre-edit report, user-confirmation, rewrite, and retest workflow. This skill is the single source of anti-AI-tone rules; do not recreate word blacklists or conflicting style heuristics in other instruction files. The thin review agent is `content/.agents/agents/prose-style-editor.md`.
+
+The vendored skill is CC BY-NC 4.0 and is integrated for personal noncommercial use only. Retain its LICENSE and UPSTREAM.md; commercial use requires applicable authorization. Read UPSTREAM.md for the pinned version and local integration limitations. Do not reformat third-party source files.
 
 ## Common commands
 
@@ -73,6 +81,12 @@ npm test
 ```
 
 Runs the tests currently wired into `package.json`: `quartz/util/path.test.ts` and `quartz/depgraph.test.ts`.
+
+```bash
+python3 -B scripts/check-agent-layout.py
+```
+
+Checks the canonical agent directories, real compatibility symlinks, skill entrypoints, metadata, and publication/format guards without changing files or the Git index. Run it after moving agent configuration or updating the vendored skill. Checkouts must support actual symlinks; a text file containing a link target is not a working compatibility link.
 
 Run a single test file with `tsx` or Node's test runner:
 
@@ -134,9 +148,9 @@ The homepage requires `pageType: home` and a reserved `index`, `en`, or `en/inde
 
 ### Content integration
 
-`quartz.config.ts` currently publishes with `locale: "zh-CN"`, `baseUrl: "xiaohui.cool"`, Plausible analytics, Obsidian-flavored Markdown, GFM, KaTeX LaTeX, syntax highlighting, RSS/sitemap, and a custom `AgentIndex` emitter. Ignored content patterns include `private`, `templates`, `.obsidian`, `*.canvas`, `claude-code-*.html`, and `CLAUDE.md`.
+`quartz.config.ts` currently publishes with `locale: "zh-CN"`, `baseUrl: "xiaohui.cool"`, Plausible analytics, Obsidian-flavored Markdown, GFM, KaTeX LaTeX, syntax highlighting, RSS/sitemap, and a custom `AgentIndex` emitter. Ignored content patterns include `private`, `templates`, `.obsidian`, `.agents`, `.claude`, `*.canvas`, `claude-code-*.html`, `CLAUDE.md`, and `AGENTS.md`.
 
-Keep authoring rules in `content/CLAUDE.md` rather than duplicating them here. Repository-level tooling behaves as follows:
+Keep authoring rules in `content/AGENTS.md` rather than duplicating them here. Repository-level tooling behaves as follows:
 
 - `scripts/fill-staged-frontmatter-dates.js` fills missing canonical `created`, `modified`, and `published` fields in staged content Markdown using today's Asia/Shanghai date. It preserves existing alias fields.
 - `node scripts/backfill-frontmatter-dates.js` is dry-run by default and derives dates from git history; use `--write` only when the user explicitly asks to update files.

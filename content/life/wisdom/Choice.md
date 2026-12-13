@@ -3,8 +3,6 @@ created: 2024-11-17T20:57:23+08:00
 modified: 2025-09-18T09:27:31+08:00
 published: 2024-11-17T20:57:23+08:00
 ---
-
-#wisdom 
 每个出现的产品想法就像一个抛向我的棒球，我可以静静地看着它们飞过，什么也不做。一旦发现一个绝佳好球，再全力挥棒。-- 巴菲特
 
 很多人陷入的最大陷阱是，他们根据结果来判断表现。如果他们赢了，他们就会以为他们做了正确的决策。如果他们输了，他们就会认为他们运气不好。--Annie Duke
@@ -28,3 +26,9 @@ Being the CEO is miserable more often than it’s good.  But when it’s good, 
 没做明白一件事，就匆匆忙忙做别的，以后看来会觉得可惜。--《GQ》何瑫
 
 相信卡文是一种必然现象，与此同时相信突破卡文更是一种必然结果，就像是吃饭前得等着上菜，一种生活日常。--和菜头
+
+「如果恐惧提醒我，下一弯结了冰，摔倒可能致命，我就必须听；如果无法完成这个动作，就别转弯。另一些恐惧只会让我往后缩、惊慌，甚至僵住，我就得把它们关掉。」Fear can be either information or interference. Courage is not the absence of fear, but the ability to distinguish between the two.
+--《珠穆朗玛·云中彼岸》吉姆
+
+
+#wisdom 

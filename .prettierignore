@@ -5,6 +5,9 @@ node_modules
 # Obsidian vault internals (plugins, themes, cache) — third party, do not format
 **/.obsidian/
 
+# Vendored third-party skill — preserve the pinned upstream snapshot
+.agents/skills/lieflat-less-ai-tone/
+
 # Content authored by humans — formatting follows author intent, not Prettier
 content/**/*.md
 content/**/*.html

@@ -1,5 +1,7 @@
 .DS_Store
 .gitignore
+# Preserve the vendored skill's complete upstream tracked-file snapshot
+!/.agents/skills/lieflat-less-ai-tone/.gitignore
 node_modules
 public
 prof
