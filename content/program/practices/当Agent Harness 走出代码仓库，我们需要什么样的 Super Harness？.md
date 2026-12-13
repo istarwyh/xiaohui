@@ -1,4 +1,4 @@
-在过去的 Harness Engineering 实践中，社区经历了从单次工具调用（Function Calling）到 Agent Runtime （如 LangGraph 、AutoGen ） 、再到 Agent Harness （如 Codex、Claude Code 等执行App）的演进。我们团队继而站在 Agent Harness 的基础上，尝试 [为 AI 打造可持续迭代环境](https://ata.atatech.org/articles/12020601232) ，比如 HelixVerify 把评测、badcase 诊断和实验记录接起来，让下一轮迭代有据可循；[《C 端 AIGC 内容生产自优化实践》](https://ata.atatech.org/articles/12020626911) 再把 Loop 真正应用于内容生产，当时也搞了半自动的 RSI。
+在过去的 Harness Engineering 实践中，社区经历了从单次工具调用（Function Calling）到 Agent Runtime （如 LangGraph 、AutoGen ） 、再到 Agent Harness （如 Codex、Claude Code 等执行App）的演进。我们团队继而站在 Agent Harness 的基础上，尝试 [[如何放心 100% AI 交付需求(3) -- 为 AI 打造可持续迭代的环境|为 AI 打造可持续迭代环境]] ，比如 HelixVerify 把评测、badcase 诊断和实验记录接起来，让下一轮迭代有据可循；[[Harness Engineering - C 端 AIGC 实时生成系统|《C 端 AIGC 内容生产自优化实践》]] 再把 Loop 真正应用于内容生产，当时也搞了半自动的 RSI。
 
 传统的 Agent harness 解决了模型在本地代码仓库或隔离沙箱中的执行问题。然而，当 Agent 试图走出代码仓库，真正融入企业一线的业务生产链条时，我们很快就会遇到两个问题：
 - 个人单点提效的局限：个人在本地 IDE 或对话框里用 Agent 确实提高了自己的生产效率，但跨越了多角色协作、长周期任务与线上运维之后，这些效率的单点提升很难沉淀为整个团队的业务产出。
@@ -26,9 +26,9 @@
 - Web 面向人类：人类通过 Web 查看全局分布、Agent 运行轨迹、指标趋势与评测对比等页面。
 
 比如在我们的 Super Harness 产品中，Codex 等 Agent Harness 依据 Skill 调用 `harness-cli`，用明确参数组合能力；人通过 Web 查看问题分布、执行轨迹和实验评测结果，如下：
-![](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/images/super-harness/cli-web-chinese-f798ae5ea1d2c29c.png)
+![](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/images/super-harness/four-capabilities-white-0b76ec1631e13f11.png)
 
-*图 3｜CLI 面向 Agent，Web 面向人类，分别展示问题发现、运行观测、实验执行与评测覆盖。图中为通用概念界面与合成演示数据；命令和字段用于说明工程结构，不代表实际产品截图、真实业务结果或性能测量。*
+*图 3｜CLI 面向 Agent，Web 面向人类，分别展示问题与需求治理、运行观测、实验执行与评测覆盖。*
 
 ## 2. 领域服务矩阵与端到端闭环
 
@@ -57,10 +57,16 @@ $$\text{可发现} \longrightarrow \text{可分析} \longrightarrow \text{可修
 
 ### 2.1 可发现与可分析：多管齐下发现与定位问题
 
+“可发现”不仅是从评测中找出 badcase，也不只是捕获告警，而是把评测发现、人工反馈、监控巡检等来源的问题与需求接入统一的治理流程：保留来源与证据，归并重复项，识别 Issue 与 Feature，明确责任和优先级，并跟踪处理、验证与验收状态。
+
 发现的第一步，是把业务活动中的信号保存为可核查的线索。
 - 监控与机器巡检反映时间窗内的变化；
-- 人工反馈补充具体情境与预期；
-- 评测使用 LLM-as-Judge 或者用相对固定的判据检查行为。
+- 人工反馈补充具体情境、预期与新需求；
+- 评测使用 LLM-as-Judge 或相对固定的判据检查行为，暴露失败模式和覆盖缺口。
+
+例如，治理面板可以展示“近一周新增 100 个 Issue、5 个 Feature；解决 200 个 Issue、交付 5 个 Feature；本期已验收完成项中，AI 端到端完成占比为 50%”。本周解决的 Issue 可以来自历史积压，因此不能用 200 / 100 直接解释为本周新增问题的解决率；要衡量新增项的解决率，应跟踪同一批次的状态变化。
+
+AI 端到端完成占比也需预先定义：例如，以本期已验收的 Issue 和 Feature 完成项为分母，以 AI 在约定权限与验收规则下、不依赖人工实质接管而完成的项为分子；人工审批是否允许，应单独说明。Issue 与 Feature 的数量和 AI 完成占比宜分别展示，合并时明确分母、去重规则与重开处理。由此，“可发现”既回答哪里出现了问题与需求，也让人看清治理进度、积压变化及 AI 的实际交付贡献。
 
 #### Fast Path 与 Slow Path 分流
 如果把每一条用户弹窗、监控小波动或低分回答都直接启动一次 LLM 去修复，成本和噪声会迅速抹平收益。
