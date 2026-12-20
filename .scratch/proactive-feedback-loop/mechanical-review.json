@@ -1,0 +1,167 @@
+{
+  "顿号并列≥3": [
+    {
+      "index": 1,
+      "line": 20,
+      "excerpt": "每天要决定推不推、推什么、什么时候推",
+      "status": "拟改",
+      "reason": "三个并列动作可改为“推不推和推什么，以及什么时候推”"
+    },
+    {
+      "index": 2,
+      "line": 22,
+      "excerpt": "于它是否知道用户今天真的出行、行程有没有变化、天气和交通信息是否新鲜",
+      "status": "拟改",
+      "reason": "三项改逗号或“以及”连接，信息不删"
+    },
+    {
+      "index": 3,
+      "line": 22,
+      "excerpt": "取决于用户有没有有效保单、保障责任是否覆盖、理赔条件是什么",
+      "status": "拟改",
+      "reason": "三项改逗号连接，保留三项判断"
+    },
+    {
+      "index": 4,
+      "line": 30,
+      "excerpt": "行程、天气、保单和对话历史分别是什么状态",
+      "status": "误报",
+      "reason": "Markdown 列表项内，受保护"
+    },
+    {
+      "index": 5,
+      "line": 32,
+      "excerpt": "为什么判它不相关、不准时、不准确",
+      "status": "误报",
+      "reason": "Markdown 列表项内，受保护"
+    },
+    {
+      "index": 6,
+      "line": 33,
+      "excerpt": "意图识别、触发条件、行程与保单数据召回",
+      "status": "误报",
+      "reason": "Markdown 列表项内，受保护"
+    },
+    {
+      "index": 7,
+      "line": 34,
+      "excerpt": "应该在什么条件下推、先说什么、哪些内容不能承诺",
+      "status": "误报",
+      "reason": "Markdown 列表项内，受保护"
+    },
+    {
+      "index": 8,
+      "line": 67,
+      "excerpt": "失败只有进入下一次任务的输入、工具、样例",
+      "status": "保留",
+      "reason": "Harbor 文章引文，保留原分号与并列"
+    },
+    {
+      "index": 9,
+      "line": 82,
+      "excerpt": "** 判断问题出在意图、触发行程或保单召回、证据",
+      "status": "误报",
+      "reason": "Markdown 编号列表内，受保护"
+    },
+    {
+      "index": 10,
+      "line": 83,
+      "excerpt": "定反馈应变成 `Issue`、硬规则、触发条件与频控配置",
+      "status": "误报",
+      "reason": "Markdown 编号列表内，受保护"
+    },
+    {
+      "index": 11,
+      "line": 83,
+      "excerpt": "提示词和查询模板、经验条目、回归样本",
+      "status": "误报",
+      "reason": "Markdown 编号列表内，受保护"
+    },
+    {
+      "index": 12,
+      "line": 84,
+      "excerpt": "* 经验条目要写清楚触发场景、适用对象、具体做法和边界",
+      "status": "误报",
+      "reason": "Markdown 编号列表内，受保护"
+    },
+    {
+      "index": 13,
+      "line": 84,
+      "excerpt": "同时保留来源 case、渠道与时机、版本",
+      "status": "误报",
+      "reason": "Markdown 编号列表内，受保护"
+    },
+    {
+      "index": 14,
+      "line": 86,
+      "excerpt": "线上任务根据场景、用户意图、保单或行程状态以及对话阶段检",
+      "status": "误报",
+      "reason": "Markdown 编号列表内，受保护"
+    },
+    {
+      "index": 15,
+      "line": 87,
+      "excerpt": "出现冲突、过时或负作用时降级、修订或下线",
+      "status": "误报",
+      "reason": "Markdown 编号列表内，受保护"
+    },
+    {
+      "index": 16,
+      "line": 91,
+      "excerpt": "生成器、评估器、优化器的关系]] 里",
+      "status": "误报",
+      "reason": "wikilink 目标标题内，受保护"
+    },
+    {
+      "index": 17,
+      "line": 101,
+      "excerpt": "如行程状态未刷新、字段缺失、错推 | `Issue` +",
+      "status": "误报",
+      "reason": "Markdown 表格单元格内，版式结构"
+    },
+    {
+      "index": 18,
+      "line": 102,
+      "excerpt": "| 能明确判定的合规、事实与承诺红线 | 硬规则、保单和行程校验器",
+      "status": "误报",
+      "reason": "Markdown 表格单元格内，版式结构"
+    },
+    {
+      "index": 19,
+      "line": 103,
+      "excerpt": "| 频次过高、缺少退订入口、推荐策略问题 | `Feat",
+      "status": "误报",
+      "reason": "Markdown 表格单元格内，版式结构"
+    },
+    {
+      "index": 20,
+      "line": 104,
+      "excerpt": "时机或主题偏差 | 触发条件、状态查询、覆盖检查",
+      "status": "误报",
+      "reason": "Markdown 表格单元格内，版式结构"
+    },
+    {
+      "index": 21,
+      "line": 105,
+      "excerpt": "| 推送结构、对话语气、开场与示例选择 | 表达经验",
+      "status": "误报",
+      "reason": "Markdown 表格单元格内，版式结构"
+    }
+  ],
+  "分号(人工清点)": [
+    {
+      "index": 1,
+      "line": 63,
+      "excerpt": "但那条行程昨天已经取消；或者暴雨预警来自邻近城市，用户并不在影响范围。",
+      "status": "拟改",
+      "reason": "两个并列可能触发条件可拆成句号，信息与转折不变"
+    },
+    {
+      "index": "列表结构",
+      "line": "30-34",
+      "excerpt": "四条列表项末尾分号",
+      "status": "不动",
+      "reason": "Markdown 列表项末尾的结构性标点"
+    }
+  ]
+}
