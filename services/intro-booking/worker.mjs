@@ -5,6 +5,8 @@ const quarter = 15 * minute
 const bookingWindow = 30 * day
 const retention = 30 * day
 const timezone = "Asia/Shanghai"
+const challengeAction = "intro_booking"
+const siteverify = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
 const header = {
   "Cache-Control": "no-store",
@@ -34,7 +36,7 @@ async function requestBody(request) {
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return null
   const reader = request.body?.getReader()
   if (!reader) return null
-  const input = new Uint8Array(4096)
+  const input = new Uint8Array(8192)
   let written = 0
   try {
     for (;;) {
@@ -73,14 +75,48 @@ async function owner(request, secret) {
   return a.reduce((diff, value, i) => diff | (value ^ b[i]), 0) === 0
 }
 
-export async function handleBooking(request, env, now = Date.now()) {
+async function turnstile(token, secret, hostname, verifyFetch) {
+  if (!field(token, 2048)) return error("verification_required", 403)
+  try {
+    const response = await verifyFetch(siteverify, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ secret, response: token }),
+      signal: AbortSignal.timeout(10_000),
+      redirect: "error",
+    })
+    if (!response.ok) return error("verification_unavailable", 503)
+    const verdict = await response.json()
+    if (
+      typeof verdict?.success !== "boolean" ||
+      verdict["error-codes"]?.some((code) =>
+        ["internal-error", "missing-input-secret", "invalid-input-secret"].includes(code),
+      )
+    )
+      return error("verification_unavailable", 503)
+    if (
+      verdict.success !== true ||
+      verdict.hostname !== hostname ||
+      verdict.action !== challengeAction
+    )
+      return error("verification_required", 403)
+    return null
+  } catch {
+    return error("verification_unavailable", 503)
+  }
+}
+
+export async function handleBooking(request, env, now = Date.now(), verifyFetch = fetch) {
   const url = new URL(request.url)
   const route = `${request.method} ${url.pathname}`
   if (!env.BOOKING_DB) return error("booking_unavailable", 503)
   const sql = (statement, ...params) => env.BOOKING_DB.prepare(statement).bind(...params)
   const windowEnd = now + bookingWindow
   try {
+    const { TURNSTILE_SITE_KEY: siteKey, TURNSTILE_SECRET_KEY: challengeSecret } = env
+    const challengeConfigured = field(siteKey, 256) && field(challengeSecret, 512)
     if (route === `GET ${prefix}/slots`) {
+      if (!challengeConfigured) return error("booking_unavailable", 503)
       const { results } = await sql(
         `SELECT starts_at FROM intro_slots WHERE starts_at > ? AND starts_at <= ?
          AND NOT EXISTS (SELECT 1 FROM intro_bookings WHERE intro_bookings.starts_at = intro_slots.starts_at)
@@ -88,10 +124,15 @@ export async function handleBooking(request, env, now = Date.now()) {
         now,
         windowEnd,
       ).all()
-      return json({ timezone, slots: results.map((slot) => iso(slot.starts_at)) })
+      return json({
+        timezone,
+        slots: results.map((slot) => iso(slot.starts_at)),
+        challenge: { siteKey, action: challengeAction },
+      })
     }
     if (route === `POST ${prefix}/bookings`) {
       if (request.headers.get("origin") !== url.origin) return error("invalid_origin", 403)
+      if (!challengeConfigured) return error("booking_unavailable", 503)
       const body = await requestBody(request)
       const startsAt = slotTime(body?.startsAt)
       const requestId = body?.requestId
@@ -107,6 +148,13 @@ export async function handleBooking(request, env, now = Date.now()) {
         !topic
       )
         return error("invalid_booking", 400)
+      const rejected = await turnstile(
+        body.challengeToken,
+        challengeSecret,
+        url.hostname,
+        verifyFetch,
+      )
+      if (rejected) return rejected
       // The browser generates a private, high-entropy UUID for a single submission.
       // A retry can recover only the original minimal receipt with the exact same details.
       const [insert, lookup] = await env.BOOKING_DB.batch([

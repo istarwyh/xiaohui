@@ -30,7 +30,10 @@
           <label for="topic">想聊的问题</label>
           <input id="topic" name="topic" maxlength="500" required>
           <p id="privacy">联系信息只用于这次预约和沟通。请不要填写敏感信息；预约时间后约 30 天从使用中的数据库删除；恢复副本还会按服务商的保留窗口保存一段时间。</p>
-          <button type="submit" aria-describedby="privacy">提交预约请求</button>
+          <div id="booking-challenge"></div>
+          <p id="booking-verification" role="status" aria-live="polite"></p>
+          <button id="booking-verify-again" type="button" hidden>重试验证</button>
+          <button id="booking-submit" type="submit" aria-describedby="privacy" disabled>提交预约请求</button>
         </fieldset>
       </form>
     </main>
