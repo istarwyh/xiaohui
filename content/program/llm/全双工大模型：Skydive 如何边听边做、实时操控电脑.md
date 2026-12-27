@@ -2,9 +2,8 @@
 title: 全双工大模型：Skydive 如何边听边做、实时操控电脑
 shareSlug: full-duplex-model-skydive
 created: 2026-12-20
-modified: 2026-12-20T19:39:00+08:00
-published: 2026-12-20
-draft: true
+modified: 2026-12-27T19:07:29+08:00
+published: 2026-12-27
 description: 以 Skydive 为切口拆解全双工大模型：哪些是 OpenAI 公开的事实，哪些是通用实时系统的做法，哪些仍是未公开的推测。
 tags:
   - 全双工模型
@@ -20,7 +19,7 @@ aliases:
 
 对着电脑说一句「把上周的截图按项目整理进新文件夹」，话还没说完，屏幕上的光标已经动起来，按你说的往下做。你在旁边看着，随时插一句「等等，按周分组」，它就在当前这一步停下，换个方向接着来。这是 Skydive 上手后的第一感受：它不再是你问一句、它答一句，而是你和它同时在场，边听边做。
 
-![全双工交互：同时听取与执行](../../images/full-duplex-skydive/01-full-duplex-loop.png)
+![全双工交互：同时听取与执行](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/image/20261227-full-duplex-skydive-01-full-duplex-loop.png)
 
 ![Skydive 实时操作演示：边说边做、可中途打断](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/image/20261220-full-duplex-skydive-skydive-operation.gif)
 
@@ -51,7 +50,7 @@ OpenAI 分享了一部分技术细节：
 
 Skydive 拆掉了这个循环。过去的实现需要不断请求截图，Skydive 改为持续发送整个桌面的实时视频流，让模型在动作执行的同时也一直看得到屏幕；语音则直接作为连续的音频 `token` 流进模型。[^skydive] 官方还点了一句关键收益：这些改动除了提速，还让模型「理解时间的流逝」。
 
-![从截屏循环到持续流](../../images/full-duplex-skydive/02-stream-vs-screenshot.png)
+![从截屏循环到持续流](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/image/20261227-full-duplex-skydive-02-stream-vs-screenshot.png)
 
 这句值得停下来。截图循环里的模型看到的是离散画面，不知道两次点击之间过了多久、光标是不是还在动。输入一旦变成带时间顺序的视频和音频流，模型才可能感知「这个动作做完之后，屏幕发生了这些变化，中间隔了多久」。全双工的「边听边做、随时打断」，就建立在这种持续的时间感之上。
 
@@ -71,7 +70,7 @@ Skydive 拆掉了这个循环。过去的实现需要不断请求截图，Skydiv
 
 单拎出任何一环，都凑不出「你说到一半它已经开始做、还能被你随时打断」的效果。模型负责理解，系统负责把理解变成可中断、可取消、可回收的持续交互，这是两件事。
 
-![全双工系统的组成](../../images/full-duplex-skydive/03-system-architecture.png)
+![全双工系统的组成](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/image/20261227-full-duplex-skydive-03-system-architecture.png)
 
 关于实时语音 Agent 的一手落地经验，我在 [[AgenticOne：OneAgent 范式在保险实时咨询中的应用]] 里写过，这里的道理是一样的。
 
@@ -81,7 +80,7 @@ OpenAI 的 GPT-Live WebRTC 文档给出了这类实时接口的公开范式：�
 
 总体来说，就是模型输出动作，外部系统执行真实的鼠标键盘操作：
 
-![从模型输出到电脑动作](../../images/full-duplex-skydive/04-action-pipeline.png)
+![从模型输出到电脑动作](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/image/20261227-full-duplex-skydive-04-action-pipeline.png)
 
 ```text
 模型决策
@@ -111,7 +110,7 @@ OpenAI 的 GPT-Live WebRTC 文档给出了这类实时接口的公开范式：�
 
 Skydive 的训练细节没有公开，这部分我们从开源全双工模型管中窥豹：AmphionLive。[^amphion]
 
-![Thinker、Talker 与时间对齐](../../images/full-duplex-skydive/05-thinker-talker-time.png)
+![Thinker、Talker 与时间对齐](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/image/20261227-full-duplex-skydive-05-thinker-talker-time.png)
 
 AmphionLive 的结构是典型的 Thinker + Talker：Thinker 是一个普通文本 LLM（Qwen3、MiMo 这类），负责理解音频和文字、生成文本 `token`、决定要不要开口、调用工具、委派后台任务；Talker 是一个单独的流式 TTS，边生成边播放。两者之间还有两个关键部件：
 
