@@ -3,6 +3,7 @@
 传统的 Agent harness 解决了模型在本地代码仓库或隔离沙箱中的执行问题。然而，当 Agent 试图走出代码仓库，真正融入企业一线的业务生产链条时，我们很快就会遇到两个问题：
 - 个人单点提效的局限：个人在本地 IDE 或对话框里用 Agent 确实提高了自己的生产效率，但跨越了多角色协作、长周期任务与线上运维之后，这些效率的单点提升很难沉淀为整个团队的业务产出。
 - 孤岛效应：Agent 单次跑通了某个脚本或修复，但由于缺乏可观测和可实验的能力，前一步的尝试不能顺畅作为后一步的迭代上下文，修复是否真的作用于线上的业务效果也很难说。
+- 木桶效应：整个流程中的效率提高，很有可能卡在某一个还没那么快的节点上。
 
 这促使我们追问，当 Agent 走出代码仓库，如何使整个组织的生产流程都真正加速？
 
@@ -64,9 +65,7 @@ $$\text{可发现} \longrightarrow \text{可分析} \longrightarrow \text{可修
 - 人工反馈补充具体情境、预期与新需求；
 - 评测使用 LLM-as-Judge 或相对固定的判据检查行为，暴露失败模式和覆盖缺口。
 
-例如，治理面板可以展示“近一周新增 100 个 Issue、5 个 Feature；解决 200 个 Issue、交付 5 个 Feature；本期已验收完成项中，AI 端到端完成占比为 50%”。本周解决的 Issue 可以来自历史积压，因此不能用 200 / 100 直接解释为本周新增问题的解决率；要衡量新增项的解决率，应跟踪同一批次的状态变化。
-
-AI 端到端完成占比也需预先定义：例如，以本期已验收的 Issue 和 Feature 完成项为分母，以 AI 在约定权限与验收规则下、不依赖人工实质接管而完成的项为分子；人工审批是否允许，应单独说明。Issue 与 Feature 的数量和 AI 完成占比宜分别展示，合并时明确分母、去重规则与重开处理。由此，“可发现”既回答哪里出现了问题与需求，也让人看清治理进度、积压变化及 AI 的实际交付贡献。
+例如，治理面板可以展示“近一周新增 100 个 Issue、5 个 Feature；解决 200 个 Issue、交付 5 个 Feature；本期已验收完成项中，AI 端到端完成占比为 50%”。本周解决的 Issue 可以来自历史积压。由此，“可发现”既回答哪里出现了问题与需求，也让人看清治理进度、积压变化及 AI 的实际交付贡献。
 
 #### Fast Path 与 Slow Path 分流
 如果把每一条用户弹窗、监控小波动或低分回答都直接启动一次 LLM 去修复，成本和噪声会迅速抹平收益。
@@ -278,6 +277,5 @@ harness-cli remote-command get --command-id '<RETURNED_COMMAND_ID>'
 
 ![大模型提供理解与生成，Harness 连接外部环境，Agent Harness 组织执行循环，Super Harness 承接业务迭代；Agent 原生协作为未来设想](https://xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com/images/super-harness/chalkboard-26-bbac2b4d2a5f74c1.png)
 
-Super-Harness 并不追求建立一个无所不包的“超级 Agent”，而是通过定义“发现 $\rightarrow$ 分析 $\rightarrow$ 修复 $\rightarrow$ 实验 $\rightarrow$ 评测 $\rightarrow$ 发现”的自驱闭环、保持 CLI 优先的机读能力接口、建立 Inline/Spill 与活水抽样的工程纪律，把 Agent 真正编织进企业生产力的飞轮之中。
-
-Super-Harness 诞生为数字员工的出现打下了坚实的基础。无论是基于什么 Agent Harness 数字员工，加上 Super-Harness 之后都可以很快融入到企业真实生产流程，基于可发现、可实验与可分析等能力列装上岗。可以预见，未来的企业架构中将诞生越来越多的 Agent 原生协作网络——在那里，人类开发者与数字 Agent 将通过 Super Harness，共同引导业务与生产系统的持续演进。
+Super-Harness 并不追求建立一个无所不包的“超级 Agent”，而是通过定义“发现 $\rightarrow$ 分析 $\rightarrow$ 修复 $\rightarrow$ 实验 $\rightarrow$ 评测 $\rightarrow$ 发现”的自驱闭环、保持 CLI 优先的机读能力接口、建立 Inline/Spill 与活水抽样的工程纪律，把 Agent 真正编织进企业生产力的飞轮之中。Agent 真正编织进企业生产力的飞轮之中。如此我们便打破了打破单点提效木桶效应、孤岛效应。
+而更重要的是，Super Harness 诞生为数字员工的大规模出现打下了坚实的基础。无论是基于什么 Agent Harness 数字员工，加上 Super-Harness 之后都可以很快融入到企业真实生产流程，基于可发现、可实验与可分析等能力列装上岗。可以预见，未来的企业架构中将诞生越来越多的 Agent 原生协作网络——在那里，人类开发者与数字 Agent 将通过 Super Harness，共同引导业务与生产系统的持续演进。
