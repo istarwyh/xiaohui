@@ -17,8 +17,9 @@ test("runtime pins and installation requirements stay aligned", async () => {
   const lock = JSON.parse(await read("package-lock.json"))
   assert.equal(pkg.engines.node, ">=22.22.0")
   assert.deepEqual(lock.packages[""].engines, pkg.engines)
-  assert.equal(pkg.dependencies.chokidar, "^6.0.0")
-  assert.equal(lock.packages["node_modules/chokidar"].version, "6.0.0")
+  assert.equal(pkg.dependencies.chokidar, "^6.0.1")
+  assert.equal(lock.packages[""].dependencies.chokidar, pkg.dependencies.chokidar)
+  assert.equal(lock.packages["node_modules/chokidar"].version, "6.0.1")
   assert.match(await read(".npmrc"), /^engine-strict=true$/m)
   for (const file of [".github/workflows/ci.yaml", ".github/workflows/build-preview.yaml"]) {
     const workflow = await read(file)

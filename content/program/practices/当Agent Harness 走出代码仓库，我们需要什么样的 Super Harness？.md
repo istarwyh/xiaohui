@@ -1,3 +1,10 @@
+---
+shareSlug: super-harness
+created: 2026-12-13
+modified: 2026-12-13
+published: 2026-12-13
+---
+
 在过去的 Harness Engineering 实践中，社区经历了从单次工具调用（Function Calling）到 Agent Runtime （如 LangGraph 、AutoGen ） 、再到 Agent Harness （如 Codex、Claude Code 等执行App）的演进。我们团队继而站在 Agent Harness 的基础上，尝试 [[如何放心 100% AI 交付需求(3) -- 为 AI 打造可持续迭代的环境|为 AI 打造可持续迭代环境]] ，比如 HelixVerify 把评测、badcase 诊断和实验记录接起来，让下一轮迭代有据可循；[[Harness Engineering - C 端 AIGC 实时生成系统|《C 端 AIGC 内容生产自优化实践》]] 再把 Loop 真正应用于内容生产，当时也搞了半自动的 RSI。
 
 传统的 Agent harness 解决了模型在本地代码仓库或隔离沙箱中的执行问题。然而，当 Agent 试图走出代码仓库，真正融入企业一线的业务生产链条时，我们很快就会遇到两个问题：

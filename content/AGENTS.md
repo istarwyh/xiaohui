@@ -1,7 +1,7 @@
 ---
 published: 2026-06-30
 created: 2026-05-08
-modified: 2026-12-13
+modified: 2026-12-20
 ---
 
 # AGENTS.md
@@ -31,6 +31,7 @@ A personal knowledge base and blog managed with Obsidian, published to [xiaohui.
 - **File format**: Markdown with YAML frontmatter (used by Quartz for metadata like `title`, `aliases`)
 - **Article titles**: Put the complete title in YAML `title:` (quote values containing YAML punctuation such as `: `). Quartz already renders this as the page's H1 and uses the filename if `title` is missing. Do not repeat the title as a body `# Heading` or Setext H1 (`===`); start sections at `##`. Keep an existing filename unchanged to preserve its URL. Before submitting, run `npm run check:article-titles -- 'content/path/to/article.md'`. Local pre-commit and PR CI also check staged or changed articles; they do not scan untouched legacy notes.
 - **Dates**: Require a created field (`created` or `date`) and a modified field (`modified`, `lastmod`, `updated`, or `last-modified`) using ISO-style dates. A published field (`published`, `publishDate`, or `date`) is optional but preferred.
+- **Share links**: Every new public article should set a stable root-level `shareSlug` in its frontmatter. Use lowercase English words joined by single hyphens, keep the value unchanged after publication, and check that it does not conflict with an existing page or share link. This is the link used by the share panel, QR codes, and copied URLs. Drafts, private notes, and articles that should retain only their canonical URL may omit it.
 - **Internal links**: Use Obsidian `[[wikilink]]` syntax for cross-references
 - **Images**: Host published images on Alibaba Cloud OSS (`xiaohui-zhangjiakou.oss-cn-zhangjiakou.aliyuncs.com`)
 - **Formatting**: Preserve authorial Markdown formatting. Root Prettier excludes `content/**/*.md` and `content/**/*.html`; do not run it over prose unless explicitly requested. For code or structured snippets, follow the surrounding style.
