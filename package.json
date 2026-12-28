@@ -29,7 +29,7 @@
     "postinstall": "node ./scripts/check-git-deps.js && (bash ./scripts/install-hooks.sh || true)",
     "check:design": "node --import tsx --test ./quartz/design/tokens.test.ts ./quartz/design/brandAssets.test.ts ./quartz/design/brandPage.test.ts",
     "test:agent": "node --import tsx --test quartz/agent/tests/build.test.ts quartz/agent/tests/runtime.test.ts quartz/agent/tests/services.test.ts quartz/agent/tests/sections.test.ts quartz/search/tests/runtime.test.ts",
-    "test:booking": "node --test services/intro-booking/worker.test.mjs scripts/copy-extra-pages.test.js"
+    "test:booking": "node --test services/intro-booking/worker.test.mjs services/intro-booking/frontend.test.mjs scripts/copy-extra-pages.test.js"
   },
   "engines": {
     "npm": ">=9.3.1",
