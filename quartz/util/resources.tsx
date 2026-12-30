@@ -9,6 +9,7 @@ export type JSResource = {
 } & (
   | {
       src: string
+      relativeToRoot?: boolean
       contentType: "external"
     }
   | {
@@ -20,6 +21,7 @@ export type JSResource = {
 export type CSSResource = {
   content: string
   inline?: boolean
+  relativeToRoot?: boolean
   spaPreserve?: boolean
 }
 

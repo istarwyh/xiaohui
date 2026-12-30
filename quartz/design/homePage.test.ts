@@ -447,6 +447,48 @@ test("resource versions change across builds for every nested asset URL", async 
   )
 })
 
+test("site-relative KaTeX resources and font files share the renderer package version", async () => {
+  const { pageResources } = await bundle
+  const { copyKatexAssets, katexResources } = await import("../plugins/katexAssets")
+  const staticResources = {
+    ...resources,
+    ...katexResources(),
+  }
+  const css = staticResources.css![0]
+  const script = staticResources.js![0]
+  assert.ok(script.contentType === "external")
+  const nested = pageResources("../..", {
+    ...resources,
+    css: [css, { content: "https://example.com/test.css" }],
+    js: [script],
+  })
+  assert.equal(nested.css[1].content, `../../${css.content}`)
+  assert.equal(nested.css[2].content, "https://example.com/test.css")
+  assert.ok(nested.js.some((r: any) => r.src === `../../${script.src}`))
+  const root = pageResources(".", { ...resources, css: [css], js: [script] })
+  assert.equal(root.css[1].content, `./${css.content}`)
+  const dir = mkdtempSync(path.join(tmpdir(), "katex-assets-"))
+  try {
+    const withoutKatex = []
+    for await (const file of copyKatexAssets(dir, resources)) withoutKatex.push(file)
+    assert.deepEqual(withoutKatex, [])
+    for await (const _ of copyKatexAssets(dir, { ...resources, css: [css], js: [script] })) {
+      /* materialize files */
+    }
+    const stylesheet = readFileSync(path.join(dir, css.content), "utf8")
+    assert.match(stylesheet, /KaTeX_Main/)
+    assert.ok(readFileSync(path.join(dir, script.src)).length > 0)
+    const fontPaths = [...stylesheet.matchAll(/url\((fonts\/[^)]+)\)/g)].map((match) => match[1])
+    assert.ok(fontPaths.length > 0)
+    for (const file of fontPaths) {
+      assert.ok(readFileSync(path.join(dir, path.dirname(css.content), file)).length > 0)
+    }
+    assert.match(readFileSync(path.join(dir, path.dirname(css.content), "LICENSE"), "utf8"), /MIT/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("partial emits refresh homes after article and asset add/change/delete but leave docs indexes as articles", async () => {
   const { ContentPage } = await bundle
   const { h } = await import("preact")
