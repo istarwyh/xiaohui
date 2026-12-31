@@ -39,7 +39,9 @@ export function pageResources(
       {
         content: joinSegments(baseDir, "index.css") + version,
       },
-      ...staticResources.css,
+      ...staticResources.css.map((r) =>
+        r.relativeToRoot && !r.inline ? { ...r, content: joinSegments(baseDir, r.content) } : r,
+      ),
     ],
     js: [
       {
@@ -53,7 +55,11 @@ export function pageResources(
         spaPreserve: true,
         script: contentIndexScript,
       },
-      ...staticResources.js,
+      ...staticResources.js.map((r) =>
+        r.contentType === "external" && r.relativeToRoot
+          ? { ...r, src: joinSegments(baseDir, r.src) }
+          : r,
+      ),
     ],
     additionalHead: staticResources.additionalHead,
   }
