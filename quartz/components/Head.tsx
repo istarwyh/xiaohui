@@ -238,7 +238,7 @@ export default (() => {
           />
         )}
 
-        {css.map((resource) => CSSResourceToStyleElement(resource, true))}
+        {css.map((resource) => CSSResourceToStyleElement(resource, resource.spaPreserve ?? true))}
         {js
           .filter((resource) => resource.loadTime === "beforeDOMReady")
           .map((res) => JSResourceToScriptElement(res, true))}

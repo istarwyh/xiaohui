@@ -1096,6 +1096,80 @@ async function loadBuilt(page, article) {
   }
 }
 
+if (process.env.SHARE_QA_REAL_ARTICLES !== "1") {
+  test("built nested docs load real KaTeX styles, fonts and copy helper without the CDN", async ({
+    page,
+  }) => {
+    expect(process.env.SHARE_QA_SITE_DIRECTORY, "A fresh docs build is required").toBeTruthy()
+    const attemptedCdn = []
+    const loaded = new Map()
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url())
+      if (url.hostname === "cdn.jsdelivr.net" && url.pathname.includes("/katex@")) {
+        attemptedCdn.push(url.href)
+        return route.abort()
+      }
+      // This focused integration test is independent of unrelated remote fonts
+      // and analytics; the other real article tests retain their network paths.
+      if (url.origin !== new URL(base).origin) return route.abort()
+      return route.continue()
+    })
+    page.on("response", (response) => {
+      if (response.url().includes("/static/katex/")) {
+        loaded.set(new URL(response.url()).pathname, response.status())
+      }
+    })
+    await page.goto(`${base}/built/features/backlinks.html`)
+    await expect(page.locator("article .katex")).toHaveCount(0)
+    await page.goto(`${base}/built/features/Latex.html`)
+    await expect(page.locator("article .katex").first()).toBeVisible()
+    expect(attemptedCdn).toEqual([])
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const loadedKatex = [...document.fonts].filter(
+            (f) => f.family.includes("KaTeX") && f.status === "loaded",
+          )
+          return loadedKatex.length
+        }),
+      )
+      .toBeGreaterThan(0)
+    const resourcePaths = [...loaded.keys()]
+    expect(resourcePaths).toContainEqual(
+      expect.stringMatching(/\/built\/static\/katex\/[^/]+\/katex.min.css$/),
+    )
+    expect(resourcePaths).toContainEqual(
+      expect.stringMatching(/\/built\/static\/katex\/[^/]+\/contrib\/copy-tex.min.js$/),
+    )
+    expect(resourcePaths).toContainEqual(
+      expect.stringMatching(/\/built\/static\/katex\/[^/]+\/fonts\/[^/]+\.woff2?$/),
+    )
+    expect([...loaded.values()].every((status) => status === 200 || status === 304)).toBe(true)
+
+    // Exercise Quartz's real SPA router from the generated root into a nested
+    // page; an unrebased relative asset URL would resolve against the old page.
+    await page.goto(`${base}/built/index.html`)
+    await expect.poll(() => page.evaluate(() => typeof window.spaNavigate)).toBe("function")
+    await page.evaluate(async (url) => {
+      await window.spaNavigate(new URL(url))
+    }, `${base}/built/features/Latex.html`)
+    await expect(page.locator("article .katex").first()).toBeVisible()
+    expect(
+      await page.locator('link[href*="/static/katex/"]').evaluate((link) => link.href),
+    ).toMatch(/\/built\/static\/katex\/[^/]+\/katex.min.css$/)
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            [...document.fonts].filter((f) => f.family.includes("KaTeX") && f.status === "loaded")
+              .length,
+        ),
+      )
+      .toBeGreaterThan(0)
+    expect(attemptedCdn).toEqual([])
+  })
+}
+
 for (const article of builtArticles) {
   test(`built Quartz article ${article.key} exports its actual opening and canonical QR`, async ({
     page,
